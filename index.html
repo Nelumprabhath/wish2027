@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Wish for 2027</title>
+<meta name="claude:search" content="An interactive New Year 2027 greeting page. The viewer taps to launch fireworks over a night skyline while a heartfelt handwritten-style love letter types itself out, flower petals drift down, and a glowing 2027 is revealed. A romantic, cinematic countdown-and-fireworks wish, signed by Prabhath.">
+<style>
+  :root{ --gold:#f6d47a; --rose:#ff8fb1; --ink:#f7eede; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:#05060f;font-family:Georgia,'Times New Roman',serif}
+  #sky{position:fixed;inset:0;display:block}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;pointer-events:none}
+  .letter{max-width:640px;color:var(--ink)}
+  .line{font-size:clamp(20px,5.2vw,34px);line-height:1.5;opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease;text-shadow:0 2px 24px rgba(0,0,0,.6);letter-spacing:.3px}
+  .line.show{opacity:1;transform:none}
+  .year{font-size:clamp(78px,24vw,190px);font-weight:700;letter-spacing:6px;
+        background:linear-gradient(180deg,#fff6df,#f6d47a 55%,#e9a23b);
+        -webkit-background-clip:text;background-clip:text;color:transparent;
+        opacity:0;transform:scale(.6);filter:drop-shadow(0 0 30px rgba(246,212,122,.55));
+        transition:opacity 1.3s ease,transform 1.3s cubic-bezier(.2,.9,.25,1.4);margin:6px 0}
+  .year.show{opacity:1;transform:scale(1)}
+  .hny{font-size:clamp(22px,6vw,40px);color:var(--gold);opacity:0;transition:opacity 1.2s ease .2s;letter-spacing:2px}
+  .hny.show{opacity:1}
+  .sub{font-size:clamp(16px,4vw,24px);color:var(--rose);font-style:italic;opacity:0;transition:opacity 1.2s ease .5s;margin-top:10px}
+  .sub.show{opacity:1}
+  .sign{font-size:clamp(16px,4vw,22px);color:var(--ink);opacity:0;transition:opacity 1.4s ease 1s;margin-top:22px;letter-spacing:1px}
+  .sign.show{opacity:1}
+  #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+         background:radial-gradient(circle at 50% 40%,#12152b,#05060f 70%);z-index:30;cursor:pointer;color:var(--ink)}
+  #start h1{font-size:clamp(26px,7vw,44px);color:var(--gold);letter-spacing:1px;margin-bottom:10px;text-shadow:0 0 30px rgba(246,212,122,.4)}
+  #start p{font-size:clamp(15px,4vw,20px);opacity:.85}
+  .tap{margin-top:30px;font-size:14px;letter-spacing:3px;color:var(--rose);animation:pulse 1.8s infinite;text-transform:uppercase}
+  @keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+  .hint{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:#ffffff55;font-size:12px;letter-spacing:2px;z-index:20;pointer-events:none}
+  .fade{opacity:0;transition:opacity 1s ease}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="wrap">
+  <div class="letter" id="letter"></div>
+</div>
+<div class="hint fade" id="hint">TAP ANYWHERE FOR FIREWORKS</div>
+
+<div id="start">
+  <h1>For you, my love</h1>
+  <p>A little wish as 2026 fades…</p>
+  <div class="tap">Tap to begin</div>
+</div>
+
+<script>
+const cv=document.getElementById('sky'),ctx=cv.getContext('2d');
+let W,H,DPR;
+function size(){DPR=Math.min(devicePixelRatio||1,2);W=cv.width=innerWidth*DPR;H=cv.height=innerHeight*DPR;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';}
+size();addEventListener('resize',size);
+
+// ---- stars ----
+const stars=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H*0.8,r:Math.random()*1.4*DPR+.3,t:Math.random()*6.28,s:Math.random()*.03+.01}));
+// ---- skyline ----
+function skyline(){
+  const base=H*0.9; ctx.fillStyle='#0a0c1a';
+  ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,base);
+  let x=0; const seed=7; let r=seed;
+  const rnd=()=>{r=(r*9301+49297)%233280;return r/233280;}
+  while(x<W){const w=(30+rnd()*60)*DPR;const h=(60+rnd()*220)*DPR;ctx.lineTo(x,base-h);ctx.lineTo(x+w,base-h);x+=w;ctx.lineTo(x,base);}
+  ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+}
+
+// ---- petals ----
+const PCOL=['#ff9ec0','#ffd27a','#ff7e8a','#fff1f3','#ffb37a'];
+const petals=Array.from({length:34},()=>newPetal(true));
+function newPetal(init){return{x:Math.random()*W,y:init?Math.random()*H:-20,vx:(Math.random()-.5)*.4*DPR,vy:(Math.random()*.5+.3)*DPR,s:(Math.random()*7+5)*DPR,a:Math.random()*6.28,va:(Math.random()-.5)*.05,c:PCOL[Math.random()*PCOL.length|0],o:Math.random()*.4+.5};}
+function drawPetal(p){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.globalAlpha=p.o;ctx.fillStyle=p.c;ctx.beginPath();ctx.ellipse(0,0,p.s,p.s*0.55,0,0,6.28);ctx.fill();ctx.restore();ctx.globalAlpha=1;}
+
+// ---- fireworks ----
+const parts=[];
+function burst(x,y,hue){
+  const n=70+Math.random()*40;
+  const col=hue!==undefined?hue:[46,330,50,8,280][Math.random()*5|0];
+  for(let i=0;i<n;i++){const a=Math.random()*6.28,sp=(Math.random()*4+1.5)*DPR;
+    parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,c:col,r:(Math.random()*2+1)*DPR});}
+}
+function autoFire(){const x=Math.random()*W*.8+W*.1,y=Math.random()*H*.45+H*.08;burst(x,y);}
+
+let last=0;
+function loop(t){
+  const dt=(t-last)||16;last=t;
+  ctx.fillStyle='rgba(5,6,15,0.22)';ctx.fillRect(0,0,W,H);
+  // stars
+  for(const s of stars){s.t+=s.s;const tw=.5+Math.sin(s.t)*.5;ctx.globalAlpha=tw;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.28);ctx.fill();}
+  ctx.globalAlpha=1;
+  skyline();
+  // petals
+  for(const p of petals){p.x+=p.vx;p.y+=p.vy;p.a+=p.va;if(p.y>H+20){Object.assign(p,newPetal(false));}drawPetal(p);}
+  // fireworks
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.vy+=0.02*DPR;p.vx*=0.985;p.vy*=0.985;p.x+=p.vx;p.y+=p.vy;p.life-=0.012;
+    if(p.life<=0){parts.splice(i,1);continue;}
+    ctx.globalAlpha=Math.max(p.life,0);ctx.fillStyle=`hsl(${p.c},90%,${55+p.life*20}%)`;
+    ctx.shadowBlur=12;ctx.shadowColor=`hsl(${p.c},90%,60%)`;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,6.28);ctx.fill();ctx.shadowBlur=0;}
+  ctx.globalAlpha=1;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---- letter sequence ----
+const LINES=[
+  "As this year quietly closes…",
+  "and a brand new 2027 begins,",
+  "here is everything I wish for you —",
+  "a year that blooms like your favourite flowers,",
+  "days that play on like your favourite songs,",
+  "health, laughter and gentle mornings,",
+  "courage for your dreams, calm for your worries,",
+  "and me, beside you, through all of it.",
+];
+const letter=document.getElementById('letter');
+function el(cls,txt){const d=document.createElement('div');d.className=cls;d.textContent=txt;letter.appendChild(d);return d;}
+
+function runSequence(){
+  document.getElementById('hint').classList.remove('fade');
+  let delay=600, step=1200;
+  const nodes=LINES.map(t=>el('line',t));
+  nodes.forEach((n,i)=>{setTimeout(()=>{n.classList.add('show');burstNear();},delay+i*step);});
+  const afterLines=delay+LINES.length*step+1200;
+
+  setTimeout(()=>{nodes.forEach(n=>n.style.transition='opacity .9s ease',n=>n);letter.querySelectorAll('.line').forEach(n=>{n.style.opacity=0;});},afterLines);
+
+  setTimeout(()=>{
+    letter.innerHTML='';
+    const hny=el('hny','Happy New Year');hny.classList.add('hny');
+    const yr=el('year','2027');yr.classList.add('year');
+    const sub=el('sub','May your year bloom like your favourite flowers, and play on like your favourite songs.');sub.classList.add('sub');
+    const sign=el('sign','— Prabhath, always yours');sign.classList.add('sign');
+    requestAnimationFrame(()=>{hny.classList.add('show');setTimeout(()=>yr.classList.add('show'),300);sub.classList.add('show');sign.classList.add('show');});
+    // finale fireworks
+    let n=0;const fin=setInterval(()=>{autoFire();if(++n>20)clearInterval(fin);},280);
+  },afterLines+1200);
+}
+function burstNear(){const x=Math.random()*W*.7+W*.15,y=Math.random()*H*.3+H*.08;burst(x,y);}
+
+// auto ambient fireworks
+setInterval(()=>{if(started&&Math.random()<.7)autoFire();},1400);
+
+let started=false;
+function begin(){if(started)return;started=true;const s=document.getElementById('start');s.style.transition='opacity .8s ease';s.style.opacity=0;setTimeout(()=>s.remove(),800);runSequence();}
+document.getElementById('start').addEventListener('click',begin);
+if(location.search.includes('auto'))setTimeout(begin,900);
+
+// tap anywhere -> fireworks
+addEventListener('pointerdown',e=>{if(!started)return;const x=e.clientX*DPR,y=e.clientY*DPR;burst(x,y);});
+</script>
+</body>
+</html>
